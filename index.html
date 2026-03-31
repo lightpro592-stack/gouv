@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gouvernement - Accès Sécurisé</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .drop-zone { border: 2px dashed #4b5563; transition: all 0.3s; }
+        .drop-zone:hover { border-color: #3b82f6; background: #1f2937; }
+        #login-page { background: radial-gradient(circle, #1e293b 0%, #0f172a 100%); }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans pb-10">
+
+    <div id="login-page" class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div class="bg-gray-800 border border-blue-900 p-8 rounded-2xl shadow-2xl w-full max-w-md text-center">
+            <i class="fas fa-university text-5xl text-blue-500 mb-4"></i>
+            <h1 class="text-2xl font-black uppercase tracking-widest mb-2">Accès Restreint</h1>
+            <p class="text-gray-400 text-xs mb-8 uppercase tracking-tighter">Portail Officiel du Gouvernement Arcadia</p>
+            
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <input type="text" id="username" placeholder="Identifiant" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 outline-none focus:border-blue-500 text-center" required>
+                </div>
+                <div>
+                    <input type="password" id="password" placeholder="Mot de passe" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 outline-none focus:border-blue-500 text-center" required>
+                </div>
+                <button type="submit" class="w-full bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg transition uppercase tracking-widest shadow-lg">
+                    S'authentifier
+                </button>
+            </form>
+            <p id="loginError" class="text-red-500 text-xs mt-4 hidden italic">Identifiants incorrects. Accès refusé.</p>
+        </div>
+    </div>
+
+    <div id="main-content" class="hidden">
+        <nav class="bg-gray-800 border-b border-blue-900 p-4 sticky top-0 z-50 shadow-xl">
+            <div class="container mx-auto flex justify-between items-center">
+                <h1 class="text-2xl font-black text-white tracking-widest uppercase italic">
+                    <i class="fas fa-university mr-3 text-blue-500"></i>Gouvernement
+                </h1>
+                <div class="flex items-center gap-4">
+                    <button onclick="logout()" class="text-gray-400 hover:text-red-500 text-sm font-bold uppercase mr-4">Déconnexion</button>
+                    <button onclick="openModal()" class="bg-blue-700 hover:bg-blue-800 text-white px-5 py-2 rounded-lg font-bold transition-all shadow-lg border border-blue-400">
+                        <i class="fas fa-plus mr-2"></i>Enregistrer Entreprise
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container mx-auto p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="entreprise-container"></div>
+        </main>
+    </div>
+
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-80 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-gray-800 rounded-2xl w-full max-w-md border border-blue-900 overflow-hidden shadow-2xl">
+            <div class="p-6">
+                <h2 class="text-xl font-bold uppercase mb-4" id="modalTitle">Dossier Fiscal</h2>
+                <form id="entrepriseForm" class="space-y-3 text-sm text-black">
+                    <input type="hidden" id="editIndex">
+                    <input type="text" id="ent_nom" class="w-full bg-gray-100 border border-gray-300 rounded-lg p-2.5 outline-none focus:border-blue-500" placeholder="Nom Entreprise" required>
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="text" id="ent_patron" class="w-full bg-gray-100 border border-gray-300 rounded-lg p-2.5" placeholder="Patron" required>
+                        <input type="text" id="ent_copatron" class="w-full bg-gray-100 border border-gray-300 rounded-lg p-2.5" placeholder="Co-Patron">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="number" id="ent_ca" class="w-full bg-gray-100 border border-gray-300 rounded-lg p-2.5" placeholder="C.A ($)">
+                        <input type="number" id="ent_taxe" class="w-full bg-gray-100 border border-gray-300 rounded-lg p-2.5" placeholder="Taxe (%)" value="15">
+                    </div>
+                    <input type="url" id="ent_webhook" class="w-full bg-gray-100 border border-gray-300 rounded-lg p-2.5" placeholder="Lien Webhook Discord">
+                    <button type="submit" class="w-full bg-blue-700 text-white py-3 rounded-lg font-black uppercase tracking-widest mt-2 hover:bg-blue-600">Enregistrer</button>
+                    <button type="button" id="deleteBtn" onclick="deleteEntreprise()" class="w-full text-red-500 text-xs hidden hover:underline">Supprimer le dossier</button>
+                    <button type="button" onclick="closeModal()" class="w-full text-gray-400 text-xs mt-2">Annuler</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="announcementModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-gray-800 rounded-2xl w-full max-w-lg border-2 border-blue-600 shadow-2xl my-auto">
+            <div class="bg-blue-900 p-4 font-black uppercase tracking-widest flex justify-between">
+                <span><i class="fas fa-bullhorn mr-2"></i>Communiqué de l'État</span>
+                <button onclick="closeAnnouncementModal()">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <form id="announcementForm" class="space-y-4">
+                    <input type="hidden" id="targetWebhook">
+                    <div class="bg-gray-900 p-3 rounded-lg border border-gray-700">
+                        <p class="text-[10px] font-bold text-blue-400 uppercase mb-2">Notifier les dirigeants :</p>
+                        <div class="flex gap-4">
+                            <label class="flex items-center text-xs cursor-pointer"><input type="checkbox" id="mention_everyone" class="mr-2"> @everyone</label>
+                            <label class="flex items-center text-xs cursor-pointer"><input type="checkbox" id="mention_here" class="mr-2"> @here</label>
+                        </div>
+                    </div>
+                    <input type="text" id="emb_title" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white outline-none focus:border-blue-500" placeholder="Objet" required>
+                    <textarea id="emb_desc" rows="4" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white outline-none focus:border-blue-500" placeholder="Message officiel..." required></textarea>
+                    
+                    <div id="drop-zone" class="drop-zone rounded-lg p-4 text-center cursor-pointer">
+                        <p class="text-[10px] text-gray-400" id="file-info italic">Cliquer pour importer une image</p>
+                        <input type="file" id="file-input" accept="image/*" class="hidden">
+                        <img id="preview-img" class="hidden mt-2 rounded max-h-32 mx-auto">
+                    </div>
+
+                    <button type="submit" id="sendBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-lg transition uppercase tracking-widest">Diffuser le message</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= LOGIQUE DE SÉCURITÉ =================
+        const LOGIN_USER = "Gouvernement";
+        const LOGIN_PASS = "arcadiawl.gouv";
+
+        const loginForm = document.getElementById('loginForm');
+        const loginPage = document.getElementById('login-page');
+        const mainContent = document.getElementById('main-content');
+        const loginError = document.getElementById('loginError');
+
+        // Vérifier si déjà connecté
+        if(sessionStorage.getItem('auth') === 'true') {
+            showDashboard();
+        }
+
+        loginForm.onsubmit = (e) => {
+            e.preventDefault();
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+
+            if(user === LOGIN_USER && pass === LOGIN_PASS) {
+                sessionStorage.setItem('auth', 'true');
+                showDashboard();
+            } else {
+                loginError.classList.remove('hidden');
+            }
+        };
+
+        function showDashboard() {
+            loginPage.classList.add('hidden');
+            mainContent.classList.remove('hidden');
+            renderEntreprises();
+        }
+
+        function logout() {
+            sessionStorage.removeItem('auth');
+            location.reload();
+        }
+
+        // ================= LOGIQUE DU DASHBOARD =================
+        let entreprises = JSON.parse(localStorage.getItem('entreprises')) || [];
+        let base64Image = null;
+
+        // Gestion Image
+        const fileInput = document.getElementById('file-input');
+        const previewImg = document.getElementById('preview-img');
+        const dropZone = document.getElementById('drop-zone');
+        
+        dropZone.onclick = () => fileInput.click();
+        fileInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                base64Image = ev.target.result;
+                previewImg.src = base64Image;
+                previewImg.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        };
+
+        function renderEntreprises() {
+            const container = document.getElementById('entreprise-container');
+            container.innerHTML = '';
+            entreprises.forEach((ent, index) => {
+                const isActive = ent.actif !== false;
+                const impots = (Number(ent.ca) * Number(ent.taxe)) / 100;
+                container.innerHTML += `
+                    <div class="bg-gray-800 rounded-xl p-6 border ${isActive ? 'border-gray-700' : 'border-red-900 opacity-60'} hover:border-blue-500 transition-all shadow-lg">
+                        <div class="flex justify-between items-start mb-4">
+                            <h3 class="text-xl font-black text-white uppercase italic tracking-tighter">${ent.nom}</h3>
+                            <span onclick="toggleStatut(${index})" class="cursor-pointer ${isActive ? 'bg-blue-900 text-blue-300' : 'bg-red-900 text-red-300'} text-[10px] px-3 py-1 rounded-full font-black border border-blue-500 uppercase">
+                                ${isActive ? 'EN RÈGLE' : 'FERMÉ'}
+                            </span>
+                        </div>
+                        <div class="space-y-1 text-xs text-gray-400 mb-6">
+                            <p class="flex justify-between"><span>Patron :</span> <span class="text-white font-bold">${ent.patron}</span></p>
+                            <p class="flex justify-between"><span>Co-Patron :</span> <span class="text-white font-bold">${ent.copatron || 'N/A'}</span></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mb-4">
+                            <div class="p-2 bg-gray-900 rounded border border-gray-700 text-center">
+                                <p class="text-[8px] text-gray-500 uppercase">CA Brut</p>
+                                <p class="text-sm font-bold text-green-400">${Number(ent.ca).toLocaleString()}$</p>
+                            </div>
+                            <div class="p-2 bg-gray-900 rounded border border-red-900 text-center">
+                                <p class="text-[8px] text-red-500 uppercase italic">Impôts (${ent.taxe}%)</p>
+                                <p class="text-sm font-bold text-red-400">${impots.toLocaleString()}$</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="openAnnouncementModal(${index})" class="flex-1 bg-blue-800 py-2 rounded font-black text-[10px] uppercase border border-blue-500 hover:bg-blue-700"><i class="fab fa-discord mr-1"></i> Communiqué</button>
+                            <button onclick="openModal(${index})" class="bg-gray-700 px-4 py-2 rounded text-white hover:bg-gray-600 transition"><i class="fas fa-edit"></i></button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        // Modals Logic
+        function openModal(index = null) {
+            document.getElementById('modal').classList.remove('hidden');
+            if (index !== null) {
+                const ent = entreprises[index];
+                document.getElementById('editIndex').value = index;
+                document.getElementById('ent_nom').value = ent.nom;
+                document.getElementById('ent_patron').value = ent.patron;
+                document.getElementById('ent_copatron').value = ent.copatron;
+                document.getElementById('ent_webhook').value = ent.webhook;
+                document.getElementById('ent_ca').value = ent.ca;
+                document.getElementById('ent_taxe').value = ent.taxe;
+                document.getElementById('deleteBtn').classList.remove('hidden');
+            } else {
+                document.getElementById('editIndex').value = "";
+                document.getElementById('deleteBtn').classList.add('hidden');
+                document.getElementById('entrepriseForm').reset();
+            }
+        }
+
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+        document.getElementById('entrepriseForm').onsubmit = (e) => {
+            e.preventDefault();
+            const index = document.getElementById('editIndex').value;
+            const data = {
+                nom: document.getElementById('ent_nom').value, patron: document.getElementById('ent_patron').value,
+                copatron: document.getElementById('ent_copatron').value, webhook: document.getElementById('ent_webhook').value,
+                ca: document.getElementById('ent_ca').value, taxe: document.getElementById('ent_taxe').value,
+                actif: index !== "" ? entreprises[index].actif : true
+            };
+            if (index !== "") entreprises[index] = data; else entreprises.push(data);
+            saveAndRender(); closeModal();
+        };
+
+        function openAnnouncementModal(index) {
+            const ent = entreprises[index];
+            if (!ent.webhook) return alert("Défaut de liaison Webhook !");
+            document.getElementById('announcementModal').classList.remove('hidden');
+            document.getElementById('targetWebhook').value = ent.webhook;
+            base64Image = null;
+            previewImg.classList.add('hidden');
+        }
+
+        function closeAnnouncementModal() { document.getElementById('announcementModal').classList.add('hidden'); }
+
+        document.getElementById('announcementForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('sendBtn');
+            const webhookUrl = document.getElementById('targetWebhook').value;
+            
+            let content = "";
+            if(document.getElementById('mention_everyone').checked) content = "@everyone ";
+            if(document.getElementById('mention_here').checked) content += "@here";
+
+            const formData = new FormData();
+            if (base64Image) {
+                const blob = await (await fetch(base64Image)).blob();
+                formData.append('file', blob, 'communique.png');
+            }
+
+            const payload = {
+                content: content,
+                username: "GOUVERNEMENT",
+                embeds: [{
+                    title: "🏛️ " + document.getElementById('emb_title').value,
+                    description: document.getElementById('emb_desc').value,
+                    color: 2048239, // Bleu Gouvernement
+                    timestamp: new Date(),
+                    footer: { text: "Portail Officiel d'État" },
+                    image: base64Image ? { url: "attachment://communique.png" } : null
+                }]
+            };
+
+            formData.append('payload_json', JSON.stringify(payload));
+            btn.disabled = true; btn.innerText = "DIFFUSION...";
+
+            try {
+                const res = await fetch(webhookUrl, { method: 'POST', body: formData });
+                if (res.ok) { alert("Communiqué transmis !"); closeAnnouncementModal(); } 
+                else { alert("Échec de diffusion."); }
+            } catch { alert("Liaison interrompue."); }
+            btn.disabled = false; btn.innerText = "DIFFUSER LE MESSAGE";
+        };
+
+        function saveAndRender() { localStorage.setItem('entreprises', JSON.stringify(entreprises)); renderEntreprises(); }
+        function toggleStatut(i) { entreprises[i].actif = !entreprises[i].actif; saveAndRender(); }
+        function deleteEntreprise() { if(confirm("Supprimer ?")) { entreprises.splice(document.getElementById('editIndex').value, 1); saveAndRender(); closeModal(); } }
+    </script>
+</body>
+</html>
